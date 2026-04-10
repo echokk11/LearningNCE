@@ -22,6 +22,7 @@ final class PlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
         super.init()
         configureAudioSession()
         setupRemoteCommands()
+        setupInterruptionObserver()
     }
 
     func setup(lesson: Lesson, allLessons: [Lesson]) {
@@ -97,11 +98,11 @@ final class PlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private func configureAudioSession() {
         do {
-            // Use .playback category which is required for background audio
-            // Use .default mode or .spokenAudio
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.allowBluetooth, .allowBluetoothA2DP])
+            // Must activate immediately, not just set category
+            try AVAudioSession.sharedInstance().setActive(true)
         } catch {
-            print("Failed to set audio session category: \(error)")
+            print("Failed to configure audio session: \(error)")
         }
     }
 
@@ -150,11 +151,52 @@ final class PlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
+    private func setupInterruptionObserver() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAudioInterruption(_:)),
+            name: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance()
+        )
+    }
+
+    @objc private func handleAudioInterruption(_ notification: Notification) {
+        guard let userInfo = notification.userInfo,
+              let typeValue = userInfo[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: typeValue) else { return }
+
+        switch type {
+        case .began:
+            // 中断开始（如来电），暂停播放
+            if isPlaying {
+                audioPlayer?.pause()
+                isPlaying = false
+                stopTimer()
+                updateNowPlayingPlaybackState()
+            }
+        case .ended:
+            // 中断结束，检查是否应该恢复
+            let optionsValue = userInfo[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+            let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue)
+            if options.contains(.shouldResume) {
+                activateAudioSession()
+                audioPlayer?.play()
+                isPlaying = true
+                startTimer()
+                updateNowPlayingPlaybackState()
+            }
+        @unknown default:
+            break
+        }
+    }
+
     private func startTimer() {
         stopTimer()
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             self?.refreshState()
         }
+        // 加入 .common mode，确保后台和滚动时 timer 正常运行
+        RunLoop.main.add(timer!, forMode: .common)
     }
 
     private func stopTimer() {

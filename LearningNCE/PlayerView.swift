@@ -286,6 +286,7 @@ struct LyricLineView: View {
 
 struct MeshGradientBackground: View {
     @State private var animate = false
+    @Environment(\.scenePhase) private var scenePhase
     
     var body: some View {
         ZStack {
@@ -304,6 +305,12 @@ struct MeshGradientBackground: View {
         .onAppear {
             withAnimation(.easeInOut(duration: 10).repeatForever(autoreverses: true)) {
                 animate.toggle()
+            }
+        }
+        .onChange(of: scenePhase) { phase in
+            // Stop animation when backgrounded to avoid interfering with background audio
+            if phase == .background {
+                animate = false
             }
         }
     }

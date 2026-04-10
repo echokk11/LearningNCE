@@ -15,7 +15,7 @@ final class PlayerViewModel: ObservableObject {
         }
     }
 
-    @ObservedObject var manager = PlayerManager.shared
+    @ObservedObject private var manager = PlayerManager.shared
     private var cancellables = Set<AnyCancellable>()
 
     init(lesson: Lesson, allLessons: [Lesson]) {
