@@ -6,6 +6,13 @@ final class PlayerViewModel: ObservableObject {
     @Published var currentTime: TimeInterval = 0
     @Published var duration: TimeInterval = 0
     @Published var currentLineIndex: Int = 0
+    
+    @Published var isLooping = false {
+        didSet {
+            audioPlayer?.numberOfLoops = isLooping ? -1 : 0
+        }
+    }
+    @Published var subtitleMode: SubtitleMode = .both
 
     let lesson: Lesson
     let lyrics: [LyricLine]
@@ -37,6 +44,10 @@ final class PlayerViewModel: ObservableObject {
             startTimer()
         }
     }
+    
+    func toggleLoop() {
+        isLooping.toggle()
+    }
 
     func seek(to time: TimeInterval) {
         guard let audioPlayer else { return }
@@ -54,6 +65,7 @@ final class PlayerViewModel: ObservableObject {
         do {
             audioPlayer = try AVAudioPlayer(contentsOf: lesson.audioURL)
             audioPlayer?.prepareToPlay()
+            audioPlayer?.numberOfLoops = isLooping ? -1 : 0
             duration = audioPlayer?.duration ?? 0
         } catch {
             audioPlayer = nil

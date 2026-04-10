@@ -7,9 +7,9 @@ struct ContentView: View {
         NavigationStack {
             if lessons.isEmpty {
                 VStack(spacing: 12) {
-                    Text("No lessons found in bundle resources.")
+                    Text("No lessons found in bundle AppResources.")
                         .font(.headline)
-                    Text("Add the resources folder to the app target.")
+                    Text("Add the AppResources folder to the app target.")
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

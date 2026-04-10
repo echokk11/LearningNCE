@@ -2,7 +2,7 @@ import Foundation
 
 enum LessonLoader {
     static func loadLessons() -> [Lesson] {
-        guard let baseURL = Bundle.main.resourceURL?.appendingPathComponent("resources", isDirectory: true) else {
+        guard let baseURL = Bundle.main.resourceURL?.appendingPathComponent("AppResources", isDirectory: true) else {
             return []
         }
 
