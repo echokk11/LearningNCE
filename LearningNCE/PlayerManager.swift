@@ -137,11 +137,104 @@ final class PlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
         nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = audioPlayer?.currentTime ?? 0
         nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = audioPlayer?.duration ?? 0
         nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
-        
-        if let image = UIImage(named: "icon_1024") ?? UIImage(named: "AppIcon") {
-            nowPlayingInfo[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-        }
+
+        let artworkImage = makeCoverImage(for: lesson.level)
+        let size = artworkImage.size
+        nowPlayingInfo[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: size) { _ in artworkImage }
+
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
+    }
+
+    // 每册生成独特渐变封面，缓存避免重复绘制
+    private var coverCache: [String: UIImage] = [:]
+
+    private func makeCoverImage(for level: String) -> UIImage {
+        if let cached = coverCache[level] { return cached }
+
+        let size = CGSize(width: 600, height: 600)
+        let renderer = UIGraphicsImageRenderer(size: size)
+
+        let image = renderer.image { ctx in
+            let rect = CGRect(origin: .zero, size: size)
+            let cgCtx = ctx.cgContext
+
+            // 每册配色
+            let (topColor, bottomColor, label): (UIColor, UIColor, String) = {
+                switch level {
+                case "NCE1": return (
+                    UIColor(red: 0.13, green: 0.59, blue: 0.95, alpha: 1), // 明蓝
+                    UIColor(red: 0.05, green: 0.27, blue: 0.68, alpha: 1),
+                    "I"
+                )
+                case "NCE2": return (
+                    UIColor(red: 0.18, green: 0.80, blue: 0.60, alpha: 1), // 青绿
+                    UIColor(red: 0.03, green: 0.49, blue: 0.38, alpha: 1),
+                    "II"
+                )
+                case "NCE3": return (
+                    UIColor(red: 0.75, green: 0.22, blue: 0.95, alpha: 1), // 紫
+                    UIColor(red: 0.38, green: 0.05, blue: 0.60, alpha: 1),
+                    "III"
+                )
+                case "NCE4": return (
+                    UIColor(red: 0.98, green: 0.45, blue: 0.18, alpha: 1), // 橙
+                    UIColor(red: 0.70, green: 0.15, blue: 0.05, alpha: 1),
+                    "IV"
+                )
+                default: return (
+                    UIColor(red: 0.4, green: 0.4, blue: 0.5, alpha: 1),
+                    UIColor(red: 0.2, green: 0.2, blue: 0.3, alpha: 1),
+                    level
+                )
+                }
+            }()
+
+            // 渐变背景
+            let colors = [topColor.cgColor, bottomColor.cgColor] as CFArray
+            let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1])!
+            cgCtx.drawLinearGradient(gradient,
+                                     start: CGPoint(x: 0, y: 0),
+                                     end: CGPoint(x: size.width, y: size.height),
+                                     options: [])
+
+            // 装饰圆（右上角半透明）
+            cgCtx.setFillColor(UIColor.white.withAlphaComponent(0.07).cgColor)
+            cgCtx.fillEllipse(in: CGRect(x: 320, y: -80, width: 420, height: 420))
+            cgCtx.setFillColor(UIColor.white.withAlphaComponent(0.05).cgColor)
+            cgCtx.fillEllipse(in: CGRect(x: -60, y: 300, width: 300, height: 300))
+
+            // "New Concept English" 小标题
+            let subtitle = "New Concept English"
+            let subtitleAttrs: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: 28, weight: .medium),
+                .foregroundColor: UIColor.white.withAlphaComponent(0.65),
+                .kern: 2.0
+            ]
+            let subtitleSize = subtitle.size(withAttributes: subtitleAttrs)
+            subtitle.draw(at: CGPoint(x: (size.width - subtitleSize.width) / 2, y: 160), withAttributes: subtitleAttrs)
+
+            // 册别罗马数字大字
+            let labelAttrs: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: 200, weight: .black),
+                .foregroundColor: UIColor.white
+            ]
+            let labelSize = label.size(withAttributes: labelAttrs)
+            label.draw(at: CGPoint(x: (size.width - labelSize.width) / 2,
+                                   y: (size.height - labelSize.height) / 2 - 10),
+                       withAttributes: labelAttrs)
+
+            // 底部 "NCE" 字样
+            let nceAttrs: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: 36, weight: .bold),
+                .foregroundColor: UIColor.white.withAlphaComponent(0.4),
+                .kern: 8.0
+            ]
+            let nceSize = "NCE".size(withAttributes: nceAttrs)
+            "NCE".draw(at: CGPoint(x: (size.width - nceSize.width) / 2, y: 430), withAttributes: nceAttrs)
+        }
+
+        coverCache[level] = image
+        return image
     }
 
     private func updateNowPlayingPlaybackState() {
