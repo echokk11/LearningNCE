@@ -45,6 +45,25 @@ struct Lesson: Identifiable, Hashable {
 
 extension Notification.Name {
     static let lessonCompleted = Notification.Name("lessonCompleted")
+    static let vocabUpdated = Notification.Name("vocabUpdated")
+}
+
+struct VocabEntry: Identifiable, Codable, Equatable {
+    let id: UUID
+    let english: String
+    let chinese: String
+    let lessonTitle: String
+    let lessonLevel: String
+    let addedAt: Date
+
+    init(english: String, chinese: String, lessonTitle: String, lessonLevel: String) {
+        self.id = UUID()
+        self.english = english
+        self.chinese = chinese
+        self.lessonTitle = lessonTitle
+        self.lessonLevel = lessonLevel
+        self.addedAt = Date()
+    }
 }
 
 struct LyricLine: Identifiable, Hashable {

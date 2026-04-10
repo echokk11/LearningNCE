@@ -3,82 +3,88 @@ import SwiftUI
 struct ContentView: View {
     private let lessons = LessonLoader.loadLessons()
     @State private var completedLessons: Set<String> = []
+    @ObservedObject private var player = PlayerManager.shared
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                // Background matching PlayerView
-                MeshGradientBackground()
-                    .ignoresSafeArea()
-                
-                if lessons.isEmpty {
-                    VStack(spacing: 12) {
-                        Text("No lessons found in bundle AppResources.")
-                            .font(.headline)
-                            .foregroundStyle(.white)
-                        Text("Add the AppResources folder to the app target.")
-                            .foregroundStyle(.white.opacity(0.6))
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    ScrollViewReader { proxy in
-                        List {
-                            ForEach(groupedLessons, id: \.level) { group in
-                                Section {
-                                    ForEach(group.lessons) { lesson in
-                                        NavigationLink {
-                                            PlayerView(lesson: lesson, allLessons: lessons)
-                                        } label: {
-                                            HStack {
-                                                Text(lesson.title)
-                                                    .font(.headline)
-                                                    .foregroundStyle(completedLessons.contains(lesson.id) ? .white.opacity(0.3) : .white)
-                                                
-                                                Spacer()
-                                                
-                                                if completedLessons.contains(lesson.id) {
-                                                    Image(systemName: "checkmark.circle.fill")
-                                                        .font(.caption)
-                                                        .foregroundStyle(.white.opacity(0.3))
-                                                }
+        ZStack {
+            MeshGradientBackground()
+                .ignoresSafeArea()
+
+            if lessons.isEmpty {
+                VStack(spacing: 12) {
+                    Text("No lessons found in bundle AppResources.")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                    Text("Add the AppResources folder to the app target.")
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollViewReader { proxy in
+                    List {
+                        ForEach(groupedLessons, id: \.level) { group in
+                            Section {
+                                ForEach(group.lessons) { lesson in
+                                    let isCurrentlyPlaying = player.currentLesson?.id == lesson.id
+                                    NavigationLink {
+                                        PlayerView(lesson: lesson, allLessons: lessons)
+                                    } label: {
+                                        HStack {
+                                            Text(lesson.title)
+                                                .font(.headline)
+                                                .foregroundStyle(completedLessons.contains(lesson.id) ? .white.opacity(0.3) : .white)
+                                            Spacer()
+                                            if isCurrentlyPlaying {
+                                                Image(systemName: "waveform")
+                                                    .font(.caption)
+                                                    .foregroundStyle(.white.opacity(0.85))
+                                                    .symbolEffect(.variableColor.iterative.reversing, isActive: player.isPlaying)
+                                            } else if completedLessons.contains(lesson.id) {
+                                                Image(systemName: "checkmark.circle.fill")
+                                                    .font(.caption)
+                                                    .foregroundStyle(.white.opacity(0.3))
                                             }
-                                            .padding(.vertical, 8)
                                         }
-                                        .id(lesson.id) // Important for ScrollViewReader
-                                        .listRowBackground(Color.white.opacity(0.1))
-                                        .listRowSeparator(.hidden)
+                                        .padding(.vertical, 8)
                                     }
-                                } header: {
-                                    Text(group.level)
-                                        .font(.title3.weight(.bold))
-                                        .foregroundStyle(.white.opacity(0.8))
-                                        .padding(.bottom, 8)
+                                    .id(lesson.id)
+                                    .listRowBackground(
+                                        isCurrentlyPlaying
+                                            ? Color.white.opacity(0.18)
+                                            : Color.white.opacity(0.1)
+                                    )
+                                    .listRowSeparator(.hidden)
                                 }
+                            } header: {
+                                Text(group.level)
+                                    .font(.title3.weight(.bold))
+                                    .foregroundStyle(.white.opacity(0.8))
+                                    .padding(.bottom, 8)
                             }
                         }
-                        .scrollContentBackground(.hidden)
-                        .listStyle(.insetGrouped)
-                        .environment(\.colorScheme, .dark)
-                        .onAppear {
-                            // Delay slightly to ensure list is rendered
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                if let lastID = UserDefaults.standard.string(forKey: "LN_LastPlayedLessonID") {
-                                    withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
-                                        proxy.scrollTo(lastID, anchor: .center)
-                                    }
+                    }
+                    .scrollContentBackground(.hidden)
+                    .listStyle(.insetGrouped)
+                    .environment(\.colorScheme, .dark)
+                    .onAppear {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                            if let lastID = UserDefaults.standard.string(forKey: "LN_LastPlayedLessonID") {
+                                withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
+                                    proxy.scrollTo(lastID, anchor: .center)
                                 }
                             }
                         }
                     }
                 }
             }
-            .navigationTitle("Library")
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .onAppear(perform: loadCompletionData)
-            .onReceive(NotificationCenter.default.publisher(for: .lessonCompleted)) { _ in
-                loadCompletionData()
-            }
+        }
+        .navigationTitle("Library")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .onAppear(perform: loadCompletionData)
+        .onReceive(NotificationCenter.default.publisher(for: .lessonCompleted)) { _ in
+            loadCompletionData()
         }
     }
     
@@ -99,9 +105,7 @@ struct ContentView: View {
 // Ensure it doesn't conflict by leaving it defined in PlayerView exactly as it is since it's internal to the module, or make it accessible if it's private.
 // Actually MeshGradientBackground is public/internal in PlayerView.swift, so it's directly accessible here!
 
-struct ContentView_Previews: PreviewProvider {
-    static var previews: some View {
-        ContentView()
-    }
+#Preview {
+    ContentView()
 }
 

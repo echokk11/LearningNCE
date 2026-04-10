@@ -3,6 +3,7 @@ import Foundation
 import MediaPlayer
 import SwiftUI
 
+@MainActor
 final class PlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
     static let shared = PlayerManager()
     
@@ -26,10 +27,11 @@ final class PlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     func setup(lesson: Lesson, allLessons: [Lesson]) {
-        if currentLesson?.id == lesson.id { return }
-        
+        // 始终更新课程列表（保证上下曲切换正确）
         self.lessons = allLessons
         self.currentIndex = allLessons.firstIndex(where: { $0.id == lesson.id }) ?? 0
+        // 同一课正在播放，不打断
+        if currentLesson?.id == lesson.id { return }
         loadLesson(lesson, forcePlay: true)
     }
 
@@ -307,8 +309,8 @@ final class PlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
     }
 
-    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        DispatchQueue.main.async { self.handlePlaybackEnd() }
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor in self.handlePlaybackEnd() }
     }
 
     private func handlePlaybackEnd() {

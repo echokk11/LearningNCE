@@ -17,6 +17,8 @@
 		A00000000000000000000021 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001B /* PlayerView.swift */; };
 		A00000000000000000000024 /* PlayerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000023 /* PlayerManager.swift */; };
 		A00000000000000000000022 /* AppResources in Resources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001C /* AppResources */; };
+		A00000000000000000000025 /* VocabStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000026 /* VocabStore.swift */; };
+		A00000000000000000000027 /* VocabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000028 /* VocabView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +34,8 @@
 		A0000000000000000000001B /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
 		A00000000000000000000023 /* PlayerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerManager.swift; sourceTree = "<group>"; };
 		A0000000000000000000001C /* AppResources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = AppResources; sourceTree = "<group>"; };
+		A00000000000000000000026 /* VocabStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabStore.swift; sourceTree = "<group>"; };
+		A00000000000000000000028 /* VocabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -73,6 +77,8 @@
 				A0000000000000000000001A /* PlayerViewModel.swift */,
 				A0000000000000000000001B /* PlayerView.swift */,
 				A00000000000000000000023 /* PlayerManager.swift */,
+				A00000000000000000000026 /* VocabStore.swift */,
+				A00000000000000000000028 /* VocabView.swift */,
 				A00000000000000000000007 /* Assets.xcassets */,
 				A00000000000000000000008 /* Info.plist */,
 			);
@@ -157,6 +163,8 @@
 				A00000000000000000000020 /* PlayerViewModel.swift in Sources */,
 				A00000000000000000000021 /* PlayerView.swift in Sources */,
 				A00000000000000000000024 /* PlayerManager.swift in Sources */,
+				A00000000000000000000025 /* VocabStore.swift in Sources */,
+				A00000000000000000000027 /* VocabView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -203,7 +211,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				SDKROOT = iphoneos;
 			};
 			name = Debug;
@@ -248,7 +256,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				SDKROOT = iphoneos;
 			};
 			name = Release;
@@ -265,7 +273,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LearningNCE/Info.plist;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -293,7 +301,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LearningNCE/Info.plist;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
