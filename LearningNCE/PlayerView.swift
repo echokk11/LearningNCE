@@ -6,8 +6,8 @@ struct PlayerView: View {
     @State private var isScrubbing = false
     @State private var scrubTime: TimeInterval = 0
 
-    init(lesson: Lesson) {
-        _model = StateObject(wrappedValue: PlayerViewModel(lesson: lesson))
+    init(lesson: Lesson, allLessons: [Lesson]) {
+        _model = StateObject(wrappedValue: PlayerViewModel(lesson: lesson, allLessons: allLessons))
     }
 
     var body: some View {
@@ -30,11 +30,11 @@ struct PlayerView: View {
                     }
                     
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(model.lesson.title)
+                        Text(model.currentLesson.title)
                             .font(.headline)
                             .foregroundStyle(.white)
                             .lineLimit(1)
-                        Text(model.lesson.level)
+                        Text(model.currentLesson.level)
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.white.opacity(0.7))
                     }
@@ -44,73 +44,77 @@ struct PlayerView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 16)
                 
-                // Lyrics Area (Maximized Space)
-                if model.lyrics.isEmpty {
-                    VStack {
-                        Spacer()
-                        Image(systemName: "music.note.list")
-                            .font(.system(size: 64))
-                            .foregroundStyle(.white.opacity(0.3))
-                            .padding(.bottom, 16)
-                        Text("No Lyrics Available")
-                            .font(.headline)
-                            .foregroundStyle(.white.opacity(0.7))
-                        Spacer()
-                    }
-                } else if model.subtitleMode == .off {
-                    VStack {
-                        Spacer()
-                        Image(systemName: "text.quote")
-                            .font(.system(size: 64))
-                            .foregroundStyle(.white.opacity(0.3))
-                            .padding(.bottom, 16)
-                        Text("Subtitles Disabled")
-                            .font(.headline)
-                            .foregroundStyle(.white.opacity(0.7))
-                        Spacer()
-                    }
-                } else {
-                    GeometryReader { geometry in
-                        ScrollViewReader { proxy in
-                            ScrollView(showsIndicators: false) {
-                                LazyVStack(alignment: .center, spacing: 32) {
-                                    ForEach(Array(model.lyrics.enumerated()), id: \.element.id) { index, line in
-                                        LyricLineView(
-                                            line: line,
-                                            isActive: index == model.currentLineIndex,
-                                            mode: model.subtitleMode
-                                        )
-                                        .id(line.id)
-                                        .onTapGesture {
-                                            withAnimation {
-                                                model.seek(to: line.time)
+                // Content area
+                VStack(spacing: 0) {
+                    // Lyrics Area (Maximized Space)
+                    if model.lyrics.isEmpty {
+                        VStack {
+                            Spacer()
+                            Image(systemName: "music.note.list")
+                                .font(.system(size: 64))
+                                .foregroundStyle(.white.opacity(0.3))
+                                .padding(.bottom, 16)
+                            Text("No Lyrics Available")
+                                .font(.headline)
+                                .foregroundStyle(.white.opacity(0.7))
+                            Spacer()
+                        }
+                    } else if model.subtitleMode == .off {
+                        VStack {
+                            Spacer()
+                            Image(systemName: "text.quote")
+                                .font(.system(size: 64))
+                                .foregroundStyle(.white.opacity(0.3))
+                                .padding(.bottom, 16)
+                            Text("Subtitles Disabled")
+                                .font(.headline)
+                                .foregroundStyle(.white.opacity(0.7))
+                            Spacer()
+                        }
+                    } else {
+                        GeometryReader { geometry in
+                            ScrollViewReader { proxy in
+                                ScrollView(showsIndicators: false) {
+                                    LazyVStack(alignment: .center, spacing: 32) {
+                                        ForEach(Array(model.lyrics.enumerated()), id: \.element.id) { index, line in
+                                            LyricLineView(
+                                                line: line,
+                                                isActive: index == model.currentLineIndex,
+                                                mode: model.subtitleMode
+                                            )
+                                            .id(line.id)
+                                            .onTapGesture {
+                                                withAnimation {
+                                                    model.seek(to: line.time)
+                                                }
                                             }
                                         }
                                     }
+                                    .padding(.horizontal, 24)
+                                    .padding(.vertical, geometry.size.height / 2.2)
                                 }
-                                .padding(.horizontal, 24)
-                                .padding(.vertical, geometry.size.height / 2.2)
-                            }
-                            .onChange(of: model.currentLineIndex) { newIndex in
-                                guard model.lyrics.indices.contains(newIndex) else { return }
-                                withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
-                                    proxy.scrollTo(model.lyrics[newIndex].id, anchor: .center)
+                                .id("\(model.currentLesson.id)-\(model.subtitleMode.rawValue)")
+                                .onChange(of: model.currentLineIndex) { newIndex in
+                                    guard model.lyrics.indices.contains(newIndex) else { return }
+                                    withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
+                                        proxy.scrollTo(model.lyrics[newIndex].id, anchor: .center)
+                                    }
                                 }
                             }
                         }
-                    }
-                    .mask(
-                        LinearGradient(
-                            stops: [
-                                .init(color: .clear, location: 0.0),
-                                .init(color: .black, location: 0.15),
-                                .init(color: .black, location: 0.85),
-                                .init(color: .clear, location: 1.0)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
+                        .mask(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .clear, location: 0.0),
+                                    .init(color: .black, location: 0.15),
+                                    .init(color: .black, location: 0.85),
+                                    .init(color: .clear, location: 1.0)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
                         )
-                    )
+                    }
                 }
                 
                 // Floating Bottom Controls
@@ -118,10 +122,7 @@ struct PlayerView: View {
                     // Scrubber & Time
                     VStack(spacing: 8) {
                         Slider(
-                            value: Binding(
-                                get: { isScrubbing ? scrubTime : model.currentTime },
-                                set: { scrubTime = $0 }
-                            ),
+                            value: $scrubTime,
                             in: 0...max(model.duration, 0.1),
                             onEditingChanged: { editing in
                                 isScrubbing = editing
@@ -130,8 +131,9 @@ struct PlayerView: View {
                                 }
                             }
                         )
+                        .id("slider-\(model.currentLesson.id)")
                         .tint(.white)
-                        .scaleEffect(y: 1.2) // slightly thicker slider
+                        .scaleEffect(y: 1.2)
                         
                         HStack {
                             Text(formatTime(model.currentTime))
@@ -141,64 +143,85 @@ struct PlayerView: View {
                         .font(.caption2.monospacedDigit().weight(.bold))
                         .foregroundStyle(.white.opacity(0.5))
                     }
+                    .id("controls-\(model.currentLesson.id)")
                     
                     // Main Buttons
                     HStack(spacing: 0) {
-                        // Subtitle Mode Menu
                         Menu {
-                            ForEach(SubtitleMode.allCases) { mode in
-                                Button {
-                                    withAnimation {
-                                        model.subtitleMode = mode
-                                    }
-                                } label: {
-                                    if model.subtitleMode == mode {
-                                        Label(mode.title, systemImage: "checkmark")
-                                    } else {
-                                        Text(mode.title)
-                                    }
+                            Picker("Mode", selection: $model.subtitleMode) {
+                                ForEach(SubtitleMode.allCases) { mode in
+                                    Text(mode.title).tag(mode)
                                 }
                             }
                         } label: {
                             Image(systemName: "quote.bubble")
-                                .font(.system(size: 20, weight: .semibold))
+                                .font(.system(size: 24, weight: .semibold))
                                 .foregroundStyle(model.subtitleMode == .off ? .white.opacity(0.4) : .white)
-                                .frame(width: 50, height: 50)
+                                .frame(width: 44, height: 44)
+                                .background(Color.white.opacity(0.001))
+                                .contentShape(Circle())
                         }
 
                         Spacer()
 
-                        // Play/Pause
+                        Button {
+                            withAnimation {
+                                model.previous()
+                            }
+                        } label: {
+                            Image(systemName: "backward.fill")
+                                .font(.system(size: 24))
+                                .foregroundStyle(.white)
+                                .frame(width: 54, height: 54)
+                                .background(Color.white.opacity(0.1), in: Circle())
+                        }
+
+                        Spacer()
+
                         Button {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                                 model.playPause()
                             }
                         } label: {
                             Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
-                                .font(.system(size: 36, weight: .black))
+                                .font(.system(size: 32, weight: .black))
                                 .foregroundStyle(.black)
-                                .frame(width: 80, height: 80)
+                                .frame(width: 74, height: 74)
                                 .background(.white, in: Circle())
                                 .shadow(color: .white.opacity(0.3), radius: 20, y: 0)
                         }
 
                         Spacer()
-                        
-                        // Loop Toggle
+
                         Button {
                             withAnimation {
-                                model.toggleLoop()
+                                model.next()
                             }
                         } label: {
-                            Image(systemName: "repeat")
-                                .font(.system(size: 20, weight: model.isLooping ? .bold : .semibold))
-                                .foregroundStyle(model.isLooping ? .white : .white.opacity(0.4))
-                                .frame(width: 50, height: 50)
-                                .background(model.isLooping ? Color.white.opacity(0.2) : Color.clear, in: Circle())
+                            Image(systemName: "forward.fill")
+                                .font(.system(size: 24))
+                                .foregroundStyle(.white)
+                                .frame(width: 54, height: 54)
+                                .background(Color.white.opacity(0.1), in: Circle())
+                        }
+
+                        Spacer()
+                        
+                        Button {
+                            withAnimation {
+                                model.togglePlaybackMode()
+                            }
+                        } label: {
+                            Image(systemName: model.playbackMode.icon)
+                                .font(.system(size: 24, weight: .semibold))
+                                .foregroundStyle(model.playbackMode == .stop ? .white.opacity(0.4) : .white)
+                                .frame(width: 44, height: 44)
+                                .background(model.playbackMode != .stop ? Color.white.opacity(0.2) : Color.white.opacity(0.001), in: Circle())
+                                .contentShape(Circle())
                         }
                     }
                 }
-                .padding(.horizontal, 32)
+                .padding(.horizontal, 24)
                 .padding(.top, 16)
                 .padding(.bottom, 32)
             }
@@ -211,6 +234,9 @@ struct PlayerView: View {
             if !isScrubbing {
                 scrubTime = newValue
             }
+        }
+        .onChange(of: model.currentLesson.id) { _ in
+            scrubTime = 0
         }
     }
 
@@ -291,6 +317,6 @@ struct PlayerView_Previews: PreviewProvider {
             title: "Excuse Me!",
             audioURL: URL(fileURLWithPath: "/dev/null"),
             lrcURL: nil
-        ))
+        ), allLessons: [])
     }
 }

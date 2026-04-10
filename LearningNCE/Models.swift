@@ -14,6 +14,27 @@ enum SubtitleMode: Int, CaseIterable, Identifiable {
     }
 }
 
+enum PlaybackMode: Int, CaseIterable, Identifiable {
+    case stop, repeatSingle, sequential
+    var id: Int { self.rawValue }
+    
+    var icon: String {
+        switch self {
+        case .stop: return "stop.circle"
+        case .repeatSingle: return "repeat.1"
+        case .sequential: return "repeat"
+        }
+    }
+    
+    var title: String {
+        switch self {
+        case .stop: return "Stop after this"
+        case .repeatSingle: return "Repeat Single"
+        case .sequential: return "Play Sequential"
+        }
+    }
+}
+
 struct Lesson: Identifiable, Hashable {
     let id: String
     let level: String
@@ -22,16 +43,25 @@ struct Lesson: Identifiable, Hashable {
     let lrcURL: URL?
 }
 
+extension Notification.Name {
+    static let lessonCompleted = Notification.Name("lessonCompleted")
+}
+
 struct LyricLine: Identifiable, Hashable {
     let id = UUID()
     let time: TimeInterval
     let text: String
     
-    var components: [String] { text.components(separatedBy: "|") }
+    var components: [String] {
+        let textToSplit = text.replacingOccurrences(of: "｜", with: "|")
+        return textToSplit.components(separatedBy: "|")
+    }
+    
     var englishText: String? {
         let parsed = components.first?.trimmingCharacters(in: .whitespacesAndNewlines)
         return parsed?.isEmpty == true ? nil : parsed
     }
+    
     var chineseText: String? {
         if components.count > 1 {
             let parsed = components.last?.trimmingCharacters(in: .whitespacesAndNewlines)
